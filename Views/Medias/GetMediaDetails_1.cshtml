@@ -1,0 +1,15 @@
+﻿@model Models.Media
+
+<div id="detailsPanel_1" class="detailsPanel">
+    <dl>
+        <dd>
+            @if ((Models.User.ConnectedUser.Id == Model.OwnerId || Models.User.ConnectedUser.IsAdmin) && Model.Shared)
+            {
+                <span style="color:grey">[Partagé]</span>
+            }
+        </dd>
+        <dd class="mediaTitle">
+            @Model.Title
+        </dd>
+    </dl>
+</div>

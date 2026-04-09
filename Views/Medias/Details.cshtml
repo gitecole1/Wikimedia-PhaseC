@@ -1,0 +1,271 @@
+﻿@model Models.Media
+@{
+    ViewBag.PageTitle = "Détails";
+    string search = Session["Search"] != null ? ((bool)Session["Search"]).ToString() : false.ToString();
+    string SearchString = Session["SearchString"] != null ? (string)Session["SearchString"] : "";
+}
+
+<div id="detailsPanel_1" class="detailsPanel">
+    <!-- auto refreshed -->
+</div>
+
+<div id="detailsPanel" class="detailsPanel">
+    <!-- auto refreshed -->
+</div>
+
+<div id="detailsPanel_2" class="detailsPanel">
+    <!-- Auto refreshé par AutoRefreshedPanel -->
+</div>
+
+
+@section Scripts {
+    <script>
+
+        let mediaDetails_ARP1 = null;
+        let mediaDetails_ARP2 = null;
+        let likes = null;
+        let scrollAnimationSpeed = 1000;
+
+        $(() => {
+            newSession(600);
+            mediaDetails_ARP = new AutoRefreshedPanel("detailsPanel", "/Medias/GetMediaDetails", 5, mediaDetailsPostRefresh);
+            sessionStorage.setItem("WasInDetails", "1");
+        })
+
+        $(() => {
+            newSession(600);
+            sessionStorage.setItem("RestoreScrollPosition", "1");
+            mediaDetails_ARP1 = new AutoRefreshedPanel("detailsPanel_1", "/Medias/GetMediaDetails_1", 5, mediaDetailsPostRefresh);
+            mediaDetails_ARP2 = new AutoRefreshedPanel("detailsPanel_2", "/Medias/GetMediaDetails_2", -1, highlightKeyword);
+            likes = new AutoRefreshedPanel("likesPanel", "/Medias/GetMediaLikes", 5, likesPostRefresh);
+            commentsSection = new AutoRefreshedPanel("commentsSection", "/Medias/GetComments", 5, commentsSectionAttachEvents);
+
+        })
+
+       
+        function mediaDetailsPostRefresh() {
+            mediaDetails_ARP2.refresh(true);
+            HideVideoIfNotAvailable();
+            $(".owner").on('click', function (e) {
+                if (e.shiftKey && e.ctrlKey) {
+                    mediaDetails_ARP1.pause();
+                    let ownerid = $(this).attr("ownerid");
+                    mediaDetails_ARP1.confirmedCommand("Prendre l'identité ?", `/Accounts/ChangeIdentity?userid=${ownerid}`);
+                    mediaDetails_ARP1.restart();
+                }
+            })
+            commentsSection.refresh(true);
+            highlightKeyword();
+        }
+
+       function highlightKeyword() {
+            if ("False" == "True") {
+                let keyword = "";
+                if (keyword.length > 0) {
+                     let titles = document.getElementsByClassName('mediaTitle');
+                     Array.from(titles).forEach(title => {
+                         highlight(keyword, title);
+                     });
+                     let descriptions = document.getElementsByClassName('mediaDescription');
+                     Array.from(descriptions).forEach(description => {
+                         highlight(keyword, description);
+                     })
+                }
+            }
+        }
+
+        // function likesPostRefresh() {
+        //    $(".toggleLikeCmd").click(function (e) {
+        //        likes.command("/Medias/ToggleMediaLike/" + $(this).attr("mediaId"));
+        //        e.preventDefault();
+        //    });
+        //    commentsSection.refresh(true);
+        //}
+
+        function likesPostRefresh() {
+            $(".toggleLikeCmd").off("click").on("click", function (e) {
+                e.preventDefault();
+
+                // Récupère l'icône et le badge de likes pour ce média
+                let $icon = $(this);
+                let $badge = $icon.siblings(".likes-badge");
+                let mediaId = $icon.attr("mediaId");
+
+                // Valeur actuelle avant le clic
+                let currentCount = parseInt($badge.text()) || 0;
+                let isUserLiked = $icon.hasClass("fa-solid");
+
+                // On simule d’abord le changement visuel
+                if (isUserLiked) {
+                    // Retirer le like
+                    $icon
+                        .removeClass("fa-solid")
+                        .addClass("fa-regular")
+                        .css("color", "gray");
+                    $badge.text(currentCount - 1);
+                } else {
+                    // Ajouter le like
+                    $icon
+                        .removeClass("fa-regular")
+                        .addClass("fa-solid")
+                        .css("color", "dodgerblue");
+                    $badge.text(currentCount + 1);
+                }
+
+                // On envoie ensuite la requête au serveur
+                $.post("/Medias/ToggleMediaLike", { mediaId: mediaId }, function (result) {
+                    if (result.success) {
+                        // Rafraîchir proprement si on veut être sûr (optionnel)
+                        likes.refresh(true);
+                    } else {
+                        // On remet l’état précédent en cas d’échec
+                        alert("Veuillez vous connecter pour aimer ce contenu.");
+                        if (isUserLiked) {
+                            $icon.addClass("fa-solid").css("color", "dodgerblue");
+                            $badge.text(currentCount);
+                        } else {
+                            $icon.addClass("fa-regular").css("color", "gray");
+                            $badge.text(currentCount);
+                        }
+                    }
+                }).fail(function () {
+                    alert("Erreur lors du like.");
+                });
+            });
+            commentsSection.refresh(true);
+        }
+
+        function HideVideoIfNotAvailable() {
+            $.ajax({
+                url: "/Medias/CurrentVideoStillAvailable",
+                contentType: "application/json",
+                success: available => {
+                    if (!available) {
+                        $("#Youtube_Player").remove();
+                        $("#detailsPanel_2").remove();
+                        $("#CommentsSection").remove();
+                    }
+                },
+                statusCode: { 401: this.redirect }
+            })
+
+        }
+
+        function commentsSectionAttachEvents() {
+            $("#commentDetails .fa-thumbs-up").off();
+            $("#commentDetails .fa-thumbs-up").click(function (e) {
+                commentsSection.command("/Medias/ToggleCommentLike/" + $(this).attr("commentId"));
+                e.preventDefault();
+            });
+
+            $(".editCommentLayout").hide();
+            $(".newCommentLayout").hide();
+            $(".responseLayout").hide();
+
+            $(".commentLayout").on('click', function (e) {
+                if (e.shiftKey && e.ctrlKey) {
+                    commentsSection.pause();
+                    let commentId = $(this).attr("commentid");
+                    commentsSection.confirmedCommand("Effacer?", `/Medias/DeleteComment?id=${commentId}`);
+                    commentsSection.restart();
+                }
+            })
+            $(".newCommentCmd").off();
+            $(".newCommentCmd").click(function () {
+                $("#commentDetails").prop('open', true);
+
+                commentsSection.pause();
+                let parentId = $(this).attr("parentId");
+                $(`[createCommentparentId="${parentId}"]`).show();
+                $(`[createCommentparentId="${parentId}"] > textarea`).val("");
+
+                $('#content').animate({
+                    scrollTop: $(`[createCommentparentId="${parentId}"] > textarea`).offset().top
+                }, scrollAnimationSpeed)
+                    .promise()
+                    .done(() => { $(`[createCommentparentId="${parentId}"] > textarea`).focus(); });
+            })
+            $(".abortCreateCommentCmd").off();
+            $(".abortCreateCommentCmd").click(function (event) {
+                event.preventDefault();
+                commentsSection.restart();
+                let parentId = $(this).attr("parentId");
+                $(`[createCommentparentId="${parentId}"]`).hide();
+            })
+
+            $(".createCommentCmd").off();
+            $(".createCommentCmd").click(function (event) {
+                event.preventDefault();
+                let parentId = $(this).attr("parentId");
+                let commentText = $(this).parent().parent().find("textarea").val();
+                commentsSection.postCommand("/Medias/CreateComment", { parentId, commentText });
+                commentsSection.restart();
+            })
+            $(".CreateResponseCommentCmd").off();
+            $(".CreateResponseCommentCmd").click(function () {
+                commentsSection.pause();
+                let parentId = $(this).attr("parentId");
+                console.log($(`[createResponseparentId="${parentId}"]`)[0])
+                $(`[createResponseparentId="${parentId}"]`).show();
+                $(`[createResponseparentId="${parentId}"] > textarea`).val("");
+                $('#content').animate({
+                    scrollTop: $(`[createResponseparentId="${parentId}"] > textarea`).offset().top
+                }, scrollAnimationSpeed)
+                    .promise()
+                    .done(() => { $(`[createResponseparentId="${parentId}"] > textarea`).focus(); });
+
+            })
+            $(".abortCreateResponseCmd").off();
+            $(".abortCreateResponseCmd").click(function (event) {
+                event.preventDefault();
+                commentsSection.restart();
+                let parentId = $(this).attr("parentId");
+                $(`[createResponseparentId="${parentId}"]`).hide();
+            })
+
+            $(".createResponseCmd").off();
+            $(".createResponseCmd").click(function (event) {
+                event.preventDefault();
+                let parentId = $(this).attr("parentId");
+                let commentText = $(this).parent().parent().find("textarea").val();
+                commentsSection.postCommand("/Medias/CreateComment", { parentId, commentText });
+                commentsSection.restart();
+            })
+            $(".editCommentCmd").off();
+            $(".editCommentCmd").click(function () {
+                commentsSection.pause();
+                let id = $(this).attr("commentId");
+                $("#" + id).show();
+                $("#" + id + "> textarea").focus();
+                $("[commentId=" + id + "]").hide();
+            })
+
+            $(".abortEditCommentCmd").off();
+            $(".abortEditCommentCmd").click(function (event) {
+                event.preventDefault();
+                commentsSection.restart();
+                let id = $(this).attr("cmdCommentId");
+                $("#" + id).hide();
+                $("[commentId=" + id + "]").show();
+            })
+
+            $(".updateCommentCmd").off();
+            $(".updateCommentCmd").click(function (event) {
+                event.preventDefault();
+                let commentId = $(this).attr("cmdCommentId");
+                let commentText = $(this).parent().parent().find("textarea").val();
+                commentsSection.postCommand("/Medias/UpdateComment", { commentId, commentText });
+                commentsSection.restart();
+            })
+
+            $(".deleteCommentCmd").off()
+            $(".deleteCommentCmd").click(function (event) {
+                event.preventDefault();
+                commentsSection.pause();
+                let commentId = $(this).attr("cmdCommentId");
+                commentsSection.confirmedCommand("Effacer?", `/Medias/DeleteComment?id=${commentId}`);
+                commentsSection.restart();
+            })
+        }
+    </script>
+}

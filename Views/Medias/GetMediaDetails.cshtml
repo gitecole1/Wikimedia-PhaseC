@@ -1,0 +1,43 @@
+﻿@model Models.Media
+
+@if (Model != null)
+{
+    int connectedId = Models.User.ConnectedUser.Id;
+    bool isVisible = Model.Shared || Models.User.ConnectedUser.IsAdmin || Model.OwnerId == connectedId;
+
+    if (isVisible)
+    {
+        <div id="detailsPanel_1" class="detailsPanel">
+          
+        </div>
+
+        <div id="Youtube_Player">
+             @*Will be removed if video not available any more in next refresh see ajax request below*@ 
+
+            @if (!string.IsNullOrEmpty(Model.YoutubeId))
+            {
+                <iframe class="mediaPlayerBig"
+                        src="https://www.youtube.com/embed/@Model.YoutubeId"
+                        frameborder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen>
+                </iframe>
+            }
+        </div>
+
+        <div id="detailsPanel_2" class="detailsPanel">
+          
+        </div>
+
+               
+
+    }
+    else
+    {
+        <h2 style="color:red">Cette vidéo n'est plus partagée...</h2>
+    }
+}
+else
+{
+    <h2 style="color:red">Cette vidéo a été effacée...</h2>
+}

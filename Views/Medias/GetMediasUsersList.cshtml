@@ -1,0 +1,21 @@
+﻿@{
+    var Medias = DAL.DB.Medias.ToList();
+    var users = DAL.DB.Users.ToList();
+    string selectedUser = Session["SelectedUser"] != null ? (string)Session["SelectedUser"] : "";
+
+}
+
+
+<select id="ownerSelect" class="form-control">
+    <option value="">Tous les usagers</option>
+
+    @foreach (var user in users.Where(u => Medias.Count(m => m.OwnerId == u.Id) > 0))
+    {
+        int videoCount = Medias.Count(m => m.OwnerId == user.Id);
+        string selected = selectedUser == user.Id.ToString() ? "selected" : "";
+        <option value="@user.Id" @selected>@user.Name (@videoCount)</option>
+    }
+</select>
+
+
+
