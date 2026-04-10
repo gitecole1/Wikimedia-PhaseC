@@ -20,7 +20,7 @@ class AutoRefreshedPanel {
         this.previousScrollPosition = 0;
         if (refreshRate != -1) { // will be refreshed manually
             this.refresh(true);
-            this.refreshRate = refreshRate * 1000; /* convert in miliseconds */
+            this.refreshRate = refreshRate * 100; /* convert in miliseconds */
             this.paused = false;
             setInterval(() => {
                 $("#updatingView").show();
