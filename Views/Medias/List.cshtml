@@ -97,7 +97,7 @@
                 /* delay request by 0.5 seconds */
                 keywordsOnchangeTimer = setTimeout(() => {
                     window.location = "/Medias/SetSearchString?value=" + $("#searchInput").val();
-                }, 1000 /* 1 seconds */);
+                }, 500 );
             });
             $("#searchInput").on('search', function () { /* click on clear */
                 clearTimeout(keywordsOnchangeTimer);

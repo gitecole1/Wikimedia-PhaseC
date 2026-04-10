@@ -217,8 +217,8 @@
     <Content Include="Views\Medias\GetMediasUsersList.cshtml" />
     <Content Include="Views\Medias\GetMediaDetails_1.cshtml" />
     <Content Include="Views\Medias\GetMediaDetails_2.cshtml" />
-    <None Include="Properties\PublishProfiles\WikimediaPhase-C - Web Deploy.pubxml" />
     <Content Include="Views\Medias\GetMediaLikes.cshtml" />
+    <None Include="Properties\PublishProfiles\Wikimedia-P-C - Web Deploy.pubxml" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
