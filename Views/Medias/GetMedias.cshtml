@@ -10,6 +10,7 @@
 
             <div class="mediaLayout">
                 <a href="/Medias/Details/@media.Id" title="Voir les détails de @media.Title" style="text-decoration:none; width:100% !important">
+
                     <div class="mediaThumbnail"
                          style="background-image:url('https://img.youtube.com/vi/@media.YoutubeId/mqdefault.jpg'); padding:6px; display:flex; flex-flow:row-reverse ">
                         <div class="UserSmallAvatar transparentBackground"
@@ -33,19 +34,20 @@
                         <span style="color: dodgerblue"> @Helper.When(media.PublishDate) </span>
                     </div>
 
-
                     <div style="display:flex; justify-content:flex-end; gap:5px; align-items:center; padding-right:4px; cursor:pointer; color:dodgerblue;">
-
-                        <span class="likes-badge"
-                              title="@string.Join(", ", media.LikedBy.Select(u => u.Name) ?? new List<string>())">
-                            @media.LikesCount
+                        <span title="Usagers qui ont aimé : @media.LikersNames">
+                            @media.Like
                         </span>
-                        <i class="cmdIconSmall fa @(media.IsUserLiked ? "fa-solid" : "fa-regular") fa-thumbs-up toggleLikeCmd"
-                           mediaId="@media.Id"
-                           style="color: @(media.IsUserLiked ? "dodgerblue" : "gray")"
-                           title="@(media.IsUserLiked ? "Retirer le j'aime" : "Ajouter un j'aime")">
-                        </i>
+                        @{
+                            bool liked = media.LikedBy.Contains(connectedId);
+                            string icon = liked ? "fa-solid fa-thumbs-up" : "fa-regular fa-thumbs-up";
+                        }
+
+                        <i style="color: dodgerblue" ; class="cmdIconSmall @icon toggleLikeCmd" mediaid="@media.Id"></i>
                     </div>
+
+                   
+
 
                 </div>
             </div>
@@ -55,12 +57,3 @@
 }
 
 
-
-@*<div style="display:flex; justify-content:flex-end; gap:5px; align-items:center; padding-right:4px; cursor:pointer; color:dodgerblue;">
-    <span title="Usagers connecté : ">0</span>
-    <i style="color: dodgerblue" ; class="cmdIconSmall fa-regular fa-comment"></i>
-
-
-    <span title="Usagers qui ont aimé : @media.Owner,Name"> /* nombre de like*/ </span>
-    <i style="color: dodgerblue" ; class="cmdIconSmall fa-regular fa-thumbs-up toggleLikeCmd" mediaid="@media.Id"></i>
-</div>*@

@@ -115,3 +115,5 @@ class AutoRefreshedPanel {
         bootbox.confirm(message, (result) => { if (result) this.command(url, moreCallBack) });
     }
 }
+
+

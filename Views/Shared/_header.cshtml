@@ -1,4 +1,8 @@
-﻿@{
+﻿@using DAL
+@using Models
+
+
+@{
     string controller = HttpContext.Current.Request.RequestContext.RouteData.Values["controller"].ToString().ToLower();
     string action = HttpContext.Current.Request.RequestContext.RouteData.Values["action"].ToString().ToLower();
     bool search = Session["Search"] != null ? (bool)Session["Search"] : false;
@@ -13,12 +17,9 @@
     var mediaSortBy = Session["MediaSortBy"] != null ? (Models.MediaSortBy)Session["MediaSortBy"] : MediaSortBy.PublishDate;
     bool SearchAscending = Session["SortAscending"] != null ? (bool)Session["SortAscending"] : false;
 
-    // mon ajout
-    var mediaSortByLike = Session["MediaSortByLike"] != null ? (Models.MediaSortBy)Session["MediaSortByLike"] : MediaSortBy.Like;
-    var mediaSortByComment = Session["MediaSortByComment"] != null ? (Models.MediaSortBy)Session["MediaSortByComment"] : MediaSortBy.Comment;
 
-    string checkSortByLike = mediaSortByLike == MediaSortBy.Like ? "fa-check" : "";
-    string checkSortByComment = mediaSortByComment == MediaSortBy.Comment ? "fa-check" : "";
+    string checkSortByLike = mediaSortBy == MediaSortBy.Like ? "fa-check" : "";
+
 
 
     string checkSortByTitle = mediaSortBy == MediaSortBy.Title ? "fa-check" : "";
@@ -35,7 +36,7 @@
         case MediaSortBy.Title: iconSortBy = "fa-solid fa-t"; iconSortByTitle = "Tri des vidéos par titre"; break;
         case MediaSortBy.PublishDate: iconSortBy = "fa-regular fa-calendar"; iconSortByTitle = "Tri des vidéos par date de publication"; break;
         case MediaSortBy.Like: iconSortBy = "fa-regular fa-thumbs-up"; iconSortByTitle = "Tri des vidéos par likes"; break;
-        case MediaSortBy.Comment: iconSortBy = "fa-regular fa-comment"; iconSortByTitle = "Tri des vidéos par commentaires"; break;
+
 
     }
 
@@ -142,10 +143,6 @@
                                 <i class="menuIcon fa @checkSortByLike"></i>
                                 <a href="/Medias/SetMediaSortBy?mediaSortBy=@MediaSortBy.Like">Trier par j'aimes</a>
                             </div>
-                            <div class="dropdown-item item-layout">
-                                <i class="menuIcon fa @checkSortByComment"></i>
-                                <a href="/Medias/SetMediaSortBy?mediaSortBy=@MediaSortBy.Comment">Trier par commentaires</a>
-                            </div>
 
                             <div class="dropdown-divider"></div>
 
@@ -158,30 +155,30 @@
                 </div>
                 break;
             case "details":
-            <div id="mainMenuPanel" class="menu">
-           @if ((bool)Session["UserCanEditCurrentMedia"] && userCanWrite)
-                {
+                <div id="mainMenuPanel" class="menu">
+                    @if ((bool)Session["UserCanEditCurrentMedia"] && userCanWrite)
+                    {
 
-                    <div id="likesPanel" class="autoRefreshPanel">
-                        <div style="display:grid; grid-template-columns: auto 20px; align-items:last baseline; margin-right:8px;">
-                            <span class="likes-badge"
-                                  title=" ">
-                                @Model.LikesCount
-                            </span>
-                            <i class="cmdIcon fa @(Model.IsUserLiked ? "fa-solid" : "fa-regular") fa-thumbs-up toggleLikeCmd"
-                               mediaId="@Model.Id"
-                               style="color: dodgerblue"
-                               title="@(Model.IsUserLiked ? "Retirer le j'aime" : "Ajouter un j'aime")">
-                            </i>
+                        <div id="likesPanel" class="autoRefreshPanel">
+                            <div style="display:grid; grid-template-columns: auto 20px; align-items:last baseline; margin-right:8px;">
+                                @{
+                                    var media = DB.Medias.Get(currentMediaId);
+                                    bool liked = media.LikedBy.Contains(Models.User.ConnectedUser.Id);
+                                    string icon = liked ? "fa-solid fa-thumbs-up" : "fa-regular fa-thumbs-up";
+                                }
+
+
+                                <span class="cmdIcon" style="font-size: 1.1em" titre="Usagers qui ont aimé :@media.LikersNames">  @media.Like</span>
+                                <i class="cmdIcon @icon toggleLikeCmd" mediaid="@currentMediaId"></i>
+                            </div>
                         </div>
-                    </div>
 
-                    <a href="/@controller/Edit" class="cmdIcon fa fa-pen-to-square" title="Modifier..."></a>
-                    <i class="cmdIcon fa fa-trash-can"
-                        title="Effacer"
-                        onclick="bootbox.confirm(`<b style=color:red>Effacer le Media : </b><h3>@currentMediaTitle?</h3>`, function(result){ if (result) window.location = '/@controller/Delete'; })">
-                    </i>
-               }
+                        <a href="/@controller/Edit" class="cmdIcon fa fa-pen-to-square" title="Modifier..."></a>
+                        <i class="cmdIcon fa fa-trash-can"
+                           title="Effacer"
+                           onclick="bootbox.confirm(`<b style=color:red>Effacer le Media : </b><h3>@currentMediaTitle?</h3>`, function(result){ if (result) window.location = '/@controller/Delete'; })">
+                        </i>
+                    }
 
                     <a href="/@controller/List" class="cmdIcon fa fa-square-xmark" title="retour"></a>
                 </div>
@@ -232,10 +229,5 @@
     </div>
 }
 
-@*<div id="likesPanel" class="autoRefreshPanel">
-    <div style="display:grid; grid-template-columns: auto 20px; align-items:last baseline; margin-right:8px;">
-        <span class="cmdIcon" style="font-size: 1.1em" titre="Usagers qui ont aimé :/* Nom des usagers */"> Nombre de j'aime</span>
-        <i class="cmdIcon fa-regular fa-thumbs-up toggleLikeCmd" mediaid="@currentMediaId"></i>
-    </div>
-</div>*@
+
 

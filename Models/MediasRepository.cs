@@ -2,9 +2,6 @@
 using Models;
 using System.Collections.Generic;
 using System.Linq;
-using WebApplication.DAL;
-
-
 
 namespace Models
 {
@@ -36,36 +33,6 @@ namespace Models
             return users;
         }
 
-       private LikesRepository Likes => DB.Likes;
-
-        public void ToggleLike(int mediaId, int userId)
-        {
-            Likes.Toggle(mediaId, userId);
-
-            var media = Get(mediaId);
-            if (media != null)
-            {
-                media.Like = Likes.CountByMedia(mediaId);
-                Update(media);
-            }
-        }
-
-        public void PopulateLikes(Media media, int currentUserId)
-        {
-            if (media == null) return;
-
-            media.LikedBy = Likes.UsersLikedBy(media.Id);
-            media.LikesCount = Likes.CountByMedia(media.Id);
-            media.IsUserLiked = Likes.UserHasLiked(media.Id, currentUserId);
-        }
-
-        public void PopulateLikes(List<Media> medias, int currentUserId)
-        {
-            foreach (var media in medias)
-            {
-                PopulateLikes(media, currentUserId);
-            }
-        }
     }
 
 }

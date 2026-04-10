@@ -30,7 +30,7 @@ public class MediasController : Controller
         if (Session["SortByTitle"] == null) Session["SortByTitle"] = true;
         if (Session["MediaSortBy"] == null) Session["MediaSortBy"] = MediaSortBy.PublishDate;
         if (Session["MediaSortByLike"] == null) Session["MediaSortByLike"] = MediaSortBy.Like;
-        if (Session["MediaSortByComment"] == null) Session["MediaSortByComment"] = MediaSortBy.Comment;
+        //if (Session["MediaSortByComment"] == null) Session["MediaSortByComment"] = MediaSortBy.Comment;
 
         if (Session["SortAscending"] == null) Session["SortAscending"] = false;
         ValidateSelectedCategory();
@@ -92,8 +92,8 @@ public class MediasController : Controller
                         result = result.OrderBy(c => c.PublishDate); break;
                     case MediaSortBy.Like:
                         result = result.OrderBy(c => c.Like); break;
-                    case MediaSortBy.Comment:
-                        result = result.OrderBy(c => c.Comment); break;
+                    //case MediaSortBy.Comment:
+                    //    result = result.OrderBy(c => c.Comment); break;
                 }
             }
             else
@@ -106,8 +106,8 @@ public class MediasController : Controller
                         result = result.OrderByDescending(c => c.PublishDate); break;
                     case MediaSortBy.Like:
                         result = result.OrderByDescending(c => c.Like); break;
-                    case MediaSortBy.Comment:
-                        result = result.OrderByDescending(c => c.Comment); break;
+                    //case MediaSortBy.Comment:
+                    //    result = result.OrderByDescending(c => c.Comment); break;
                 }
             }
             if (result.Count() < nbItems + index)
@@ -217,49 +217,26 @@ public class MediasController : Controller
 
     // This action produce a partial view of Medias
     // It is meant to be called by an AJAX request (from client script)
-    //public ActionResult GetMediaDetails(bool forceRefresh = false)
-    //{
-    //    try
-    //    {
-    //        InitSessionVariables();
-
-    //        int mediaId = (int)Session["CurrentMediaId"];
-    //        Media Media = DB.Medias.Get(mediaId);
-    //        if (DB.Users.HasChanged || DB.Medias.HasChanged || forceRefresh)
-    //        {
-    //            return PartialView(Media);
-    //        }
-    //        return null;
-    //    }
-    //    catch (System.Exception ex)
-    //    {
-    //        return Content("Erreur interne" + ex.Message, "text/html");
-    //    }
-    //}
-
     public ActionResult GetMediaDetails(bool forceRefresh = false)
     {
         try
         {
             InitSessionVariables();
-            int mediaId = (int)Session["CurrentMediaId"];
-            Media media = DB.Medias.Get(mediaId);
 
+            int mediaId = (int)Session["CurrentMediaId"];
+            Media Media = DB.Medias.Get(mediaId);
             if (DB.Users.HasChanged || DB.Medias.HasChanged || forceRefresh)
             {
-                if (media != null && Models.User.ConnectedUser != null)
-                {
-                    DB.Medias.PopulateLikes(media, Models.User.ConnectedUser.Id);
-                }
-                return PartialView(media);
+                return PartialView(Media);
             }
             return null;
         }
-        catch (Exception ex)
+        catch (System.Exception ex)
         {
-            return Content("Erreur interne: " + ex.Message, "text/html");
+            return Content("Erreur interne" + ex.Message, "text/html");
         }
     }
+
 
     public ActionResult GetMediaDetails_1(bool forceRefresh = false)
     {
@@ -300,115 +277,68 @@ public class MediasController : Controller
         }
     }
 
-    //public ActionResult GetMedias(bool forceRefresh = false)
-    //{
-    //    try
-    //    {
-    //        if (DB.Users.HasChanged || DB.Medias.HasChanged || forceRefresh)
-    //        {
-    //            InitSessionVariables();
-    //            int pageNum = (int)Session["pageNum"];
-    //            int pageSize = (int)Session["pageSize"];
-    //            int firstPageSize = (int)Session["firstPageSize"];
-    //            var medias = _getItems(0, pageNum > 1 ? (pageNum - 1) * pageSize + firstPageSize : firstPageSize);
+    [UserAccess(Access.Write)]
+    public ActionResult ToggleMediaLike(int id)
+    {
+        var media = DB.Medias.Get(id);
+        int userId = Models.User.ConnectedUser.Id;
 
-    //            if (Models.User.ConnectedUser != null)
-    //            {
-    //                DB.Medias.PopulateLikes(medias.ToList(), Models.User.ConnectedUser.Id);
-    //            }
+        if (media != null)
+        {
+            if (media.LikedBy.Contains(userId))
+            {
+                media.LikedBy.Remove(userId); 
+            }
+            else
+            {
+                media.LikedBy.Add(userId); 
+            }
 
-    //            return PartialView(medias);
-    //        }
-    //        return null;
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        return Content("Erreur interne: " + ex.Message, "text/html");
-    //    }
-    //}
+            DB.Medias.Update(media);
+        }
 
-    //public ActionResult GetMedias(bool forceRefresh = false)
-    //{
-    //    {
-    //        try
-    //        {
-    //            if (DB.Users.HasChanged ||
-    //                DB.Medias.HasChanged ||
-    //                forceRefresh)
-    //            {
-    //                InitSessionVariables();
-    //                int pageNum = (int)Session["pageNum"];
-    //                int pageSize = (int)Session["pageSize"];
-    //                int firstPageSize = (int)Session["firstPageSize"];
-    //                return PartialView(_getItems(0, pageNum > 1 ? (pageNum - 1) * pageSize + firstPageSize : firstPageSize));
-    //            }
-
-    //            return null;
-    //        }
-    //        catch (System.Exception ex)
-    //        {
-    //            return Content("Erreur interne" + ex.Message, "text/html");
-    //        }
-    //    }
-    //}
+        return null;
+    }
 
     public ActionResult GetMedias(bool forceRefresh = false)
     {
-        try
         {
-            InitSessionVariables();
-
-            int pageNum = (int)Session["pageNum"];
-            int pageSize = (int)Session["pageSize"];
-            int firstPageSize = (int)Session["firstPageSize"];
-            var medias = _getItems(0, pageNum > 1 ? (pageNum - 1) * pageSize + firstPageSize : firstPageSize);
-
-            if (Models.User.ConnectedUser != null)
+            try
             {
-                foreach (var media in medias)
+                if (DB.Users.HasChanged ||
+                    DB.Medias.HasChanged ||
+                    forceRefresh)
                 {
-                    DB.Medias.PopulateLikes(media, Models.User.ConnectedUser.Id);
+                    InitSessionVariables();
+                    int pageNum = (int)Session["pageNum"];
+                    int pageSize = (int)Session["pageSize"];
+                    int firstPageSize = (int)Session["firstPageSize"];
+                    return PartialView(_getItems(0, pageNum > 1 ? (pageNum - 1) * pageSize + firstPageSize : firstPageSize));
                 }
+
+                return null;
             }
-
-            return PartialView(medias);
-        }
-        catch (Exception ex)
-        {
-            return Content("Erreur interne: " + ex.Message, "text/html");
+            catch (System.Exception ex)
+            {
+                return Content("Erreur interne" + ex.Message, "text/html");
+            }
         }
     }
 
-    //public ActionResult GetMediaLikes(bool forceRefresh = false)
-    //{
-    //    try
-    //    {
-    //        InitSessionVariables();
-    //        int mediaId = (int)Session["CurrentMediaId"];
-    //        Media media = DB.Medias.Get(mediaId);
-    //        if (media != null)
-    //        {
-    //            media.LikesCount = media.CountLikes(media.Id);
-    //        }
-    //        if (DB.Medias.HasChanged || forceRefresh)
-    //        {
-    //            return PartialView(media);
-    //        }
-    //        return null;
-    //    }
-    //    catch { return Content("Erreur"); }
-    //}
-
-    [HttpPost]
-    public ActionResult ToggleMediaLike(int mediaId)
+    public ActionResult GetMediaLikes(bool forceRefresh = false)
     {
-        if (Models.User.ConnectedUser != null)
+        InitSessionVariables();
+        int mediaId = (int)Session["CurrentMediaId"];
+        var media = DB.Medias.Get(mediaId);
+
+        if (DB.Medias.HasChanged || forceRefresh)
         {
-            DB.Medias.ToggleLike(mediaId, Models.User.ConnectedUser.Id);
-            return Json(new { success = true });
+            return PartialView(media);
         }
-        return Json(new { success = false });
+
+        return null;
     }
+
 
 
     public ActionResult List()
@@ -589,8 +519,6 @@ public class MediasController : Controller
         return Json(DB.Medias.ToList().Where(c => c.YoutubeId == YoutubeId && c.Id != id).Any(),
                     JsonRequestBehavior.AllowGet /* must have for CORS verification by client browser */);
     }
-
-   
 
 }
 

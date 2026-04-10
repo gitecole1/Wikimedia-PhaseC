@@ -1,12 +1,11 @@
 ﻿using EmailHandling;
 using Models;
-using Models;
 using PhotosManager.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Web.Hosting;
-using WebApplication.DAL;
+using DAL;
 
 namespace DAL
 {
@@ -22,8 +21,7 @@ namespace DAL
         static public UsersRepository Users { get; set; }
             = new UsersRepository();
 
-        public static LikesRepository Likes { get; } = new LikesRepository();
-
+        
         static public NotificationsRepository Notifications { get; set; }
             = new NotificationsRepository();
 
@@ -42,3 +40,5 @@ namespace DAL
         
     }
 }
+
+

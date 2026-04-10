@@ -66,6 +66,30 @@ namespace Models
             return base.Update(user);
         }
 
+        public void RemoveUserLikes(int userId)
+        {
+            foreach (var media in DB.Medias.ToList())
+            {
+                if (media.LikedBy.Contains(userId))
+                {
+                    media.LikedBy.Remove(userId);
+                    DB.Medias.Update(media);
+                }
+            }
+        }
+
+        public void RemoveUserMedias(int userId)
+        {
+            var medias = DB.Medias.ToList()
+                                  .Where(m => m.OwnerId == userId)
+                                  .ToList();
+
+            foreach (var media in medias)
+            {
+                DB.Medias.Delete(media.Id);
+            }
+        }
+
         public override bool Delete(int userId)
         {
             try
@@ -75,10 +99,33 @@ namespace Models
                 {
                     BeginTransaction();
                     userToDelete.DeleteLogins();
-                    /* 
-                     * TODO : Delete user other related data
-                     */
+
+                    // 1. Supprimer les likes de l'usager dans tous les médias
+                    foreach (var media in DB.Medias.ToList())
+                    {
+                        if (media.LikedBy.Contains(userId))
+                        {
+                            media.LikedBy.Remove(userId);
+                            DB.Medias.Update(media);
+                        }
+                    }
+
+                    // 2. Supprimer les médias de l'usager
+                    var mediasToDelete = DB.Medias.ToList()
+                                                 .Where(m => m.OwnerId == userId)
+                                                 .ToList();
+
+                    foreach (var media in mediasToDelete)
+                    {
+                        DB.Medias.Delete(media.Id);
+                    }
+
+                    // 3. Supprimer les logins
+                    userToDelete.DeleteLogins();
+
+                    // 4. Supprimer l’usager
                     base.Delete(userId);
+
                     EndTransaction();
                     return true;
                 }

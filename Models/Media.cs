@@ -7,7 +7,7 @@ using System.Web;
 
 namespace Models
 {
-    public enum MediaSortBy { Title, PublishDate, Like,Comment }
+    public enum MediaSortBy { Title, PublishDate, Like}
 
     public class Media : Record
     {
@@ -16,18 +16,26 @@ namespace Models
         public string Description { get; set; }
         public string YoutubeId { get; set; }
         public DateTime PublishDate { get; set; } = DateTime.Now;
-        public int Like { get; set; }
-        public int Comment { get; set; }
-      
+
+        [JsonIgnore]
+        public int Like => LikedBy.Count;
+        public List<int> LikedBy { get; set; } = new List<int>();
+
+        [JsonIgnore]
+        public string LikersNames
+        {
+            get
+            {
+                return string.Join(", ", LikedBy.Select(id => DB.Users.Get(id).Name));
+            }
+        }
+
         public int OwnerId { get; set; } = 1;
         public bool Shared { get; set; } = true;
         [JsonIgnore]
         public User Owner => DB.Users.Get(OwnerId).Copy();
 
-        public int LikesCount { get; set; }
-        public bool IsUserLiked { get; set; }
-        public List<User> LikedBy { get; set; } = new List<User>();
-
+        
         public override bool IsValid()
         {
             if (!HasRequiredLength(Title, 1)) return false;
@@ -36,9 +44,9 @@ namespace Models
             if (DB.Medias.ToList().Where(m => m.YoutubeId == YoutubeId && m.Id != Id).Any()) return false;
             return true;
         }
-
        
 
        
     }
 }
+

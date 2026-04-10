@@ -1,37 +1,23 @@
-﻿@*@model Models.Media
-    @{
-        var likesCount = DAL.DB.Medias.GetLikesCount(Model.Id);
-        var likedUsers = DAL.DB.Medias.GetLikedUsers(Model.Id);
-        var usersList = string.Join(", ", likedUsers.Select(u => u.Name));
-        var isLikedByCurrentUser = DAL.DB.Medias.IsLikedByUser(Model.Id, Models.User.ConnectedUser.Id);
-        var likeIconClass = isLikedByCurrentUser ? "fa-solid fa-thumbs-up" : "fa-regular fa-thumbs-up";
-    }
-
-    <div style="display:grid; grid-template-columns: auto 20px; align-items:last baseline; margin-right:8px;">
-        <span class="cmdIcon" style="font-size: 1.1em"
-              title="Usagers qui ont aimé : @usersList">
-            @likesCount
-        </span>
-        <i class="@likeIconClass cmdIconSmall toggleLikeCmd"
-           mediaid="@Model.Id"
-           style="color: dodgerblue; cursor:pointer;"
-           title="@(isLikedByCurrentUser ? "Retirer le j'aime" : "Ajouter un j'aime")">
-        </i>
-    </div>*@
-
-
-@model Models.Media
+﻿@model Models.Media
 
 @{
-    // Ici tu mets ton recalcul de LikesCount (exemples) :
-    var likesCount = DAL.DB.Likes.Count(l => l.MediaId == Model.Id);
-    Model.LikesCount = likesCount;
+    int userId = Models.User.ConnectedUser.Id;
+    bool liked = Model.LikedBy.Contains(userId);
+    string icon = liked ? "fa-solid fa-thumbs-up" : "fa-regular fa-thumbs-up";
 }
-<span class="cmdIcon"
-      style="font-size: 1.1em"
-      title="Usagers qui ont aimé : @Model.Owner.Name">
-    @Model.LikesCount
-</span>
-<i class="cmdIcon fa-regular fa-thumbs-up toggleLikeCmd"
-   mediaid="@Model.Id"
-   style="cursor: pointer"></i>
+
+<div style="display:grid; grid-template-columns: auto 20px; align-items:last baseline; margin-right:8px;">
+
+   
+    <span class="cmdIcon"
+          style="font-size: 1.1em"
+          title="Usagers qui ont aimé : @Model.LikersNames">
+        @Model.Like
+    </span>
+
+    <i class="cmdIcon @icon toggleLikeCmd"
+       style="cursor:pointer;"
+       mediaid="@Model.Id">
+    </i>
+
+</div>

@@ -8,17 +8,18 @@
 </div>
 
 @section Scripts {
+
     <script>
 
         let mediasListAutoRefreshPanel = null;
         let categoriesSelectAutoRefreshPanel = null;
+        let ownerSelectAutoRefreshPanel = null;
         let loadMoreTriggerMargin = 10;
         let pauseScrollEvent = false;
-        let ownerSelectAutoRefreshPanel = null;
+
         $(() => {
             newSession(600);
-            //setCurrentPageLimit();
-
+            setCurrentPageLimit();
             mediasListAutoRefreshPanel =
                 new AutoRefreshedPanel(
                     "MediaListPanel",
@@ -40,10 +41,11 @@
                     -1 /* manually refreshed */,
                     ownerSelectPostRefresh);
 
+
             let keywordsOnchangeTimer = null;
+
             let resizeTimer = null;
             let resizeEndTriggerDelai = 300;
-            let minKeywordLenth = 3;
 
             // install rezise viewport event handler in orther to set Medias/List vue firstpage size
             $(window).on('resize', function (e) {
@@ -61,14 +63,16 @@
                 let nbRows = 4; // default value that will change with windows.resize events
                 let pageSize = nbRows * nbColumns + nbColumns;
                 let mediaLayout = $(".mediaLayout").first();
+                let mediaDefaultOuterHeight = 240;
 
                 if (mediaLayout != null) {
-                    let nbRows = Math.round($("#mainContentPanel").innerHeight() / mediaLayout.outerHeight());
+                    if (mediaLayout.outerHeight() != undefined) {
+                        mediaDefaultOuterHeight = mediaLayout.outerHeight();
+                    }
+                    let nbRows = Math.round($("#mainContentPanel").innerHeight() / mediaDefaultOuterHeight);
                     pageSize = nbRows * nbColumns + nbColumns /* make sure to always have a content overflow */;
                 }
-                console.log("pageSize ", pageSize)
-                if (pageSize != NaN)
-                    $.ajax({ url: `/Medias/SetFirstPageSize?pageSize=${pageSize}` });
+                $.ajax({ url: `/Medias/SetFirstPageSize?pageSize=${pageSize}` });
             }
             // Load on demand handling (infinite scroll)
             $("#mainContentPanel").scroll(function () {
@@ -132,8 +136,9 @@
                 highlightKeyword();
             }
 
+
             function highlightKeyword() {
-                if ("@search" == "True") {
+                if ("False" == "True") {
                     let keyword = $("#searchInput").val();
                     if (keyword.length > 0) {
                         let titles = document.getElementsByClassName('mediaTitle');
@@ -156,11 +161,12 @@
                 $("#categorySelect").on('change', function () {
                     window.location = "/Medias/SetSearchCategory?value=" + $("#categorySelect").val();
                 });
-              
+
             }
 
+
             function ownerSelectPostRefresh() {
-                $("#ownerSelect").off();  
+                $("#ownerSelect").off();
                 $("#ownerSelect").on("focus", function () {
                     mediasListAutoRefreshPanel.pause();
                 });
@@ -174,7 +180,11 @@
 
         })
     </script>
+
+ 
 }
 
 
- 
+
+
+

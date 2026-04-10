@@ -371,6 +371,7 @@ namespace Controllers
             }
             return null;
         }
+
         [UserAccess(Access.Admin)]
         public ActionResult DeleteUser(int id)
         {
@@ -388,6 +389,8 @@ namespace Controllers
             }
             return null;
         }
+
+
         #region Login journal
         [UserAccess(Access.Admin)]
         public ActionResult LoginsJournal()
